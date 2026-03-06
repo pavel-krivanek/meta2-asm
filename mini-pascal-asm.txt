@@ -1,0 +1,263 @@
+.syntax [ program decls decl block stmtlist stmt assign ifst whilest iocall factor term simple exp ] program
+
+program = 'program' .id ';'
+          { '.intel_syntax noprefix' }
+          { '.extern printf' }
+          { '.extern putchar' }
+          { '.section .rodata' }
+          { 'fmt_int: .string "%ld "' }
+          { '.section .bss' }
+          { '.balign 8' }
+          { 'ps_stack: .zero 8192' }
+          { 'ps_sp: .zero 8' }
+          { 'ps_target: .zero 8' }
+          { '.text' }
+          { 'ps_push_imm:' }
+          { '  mov rcx, QWORD PTR [rip + ps_sp]' }
+          { '  lea rdx, [rip + ps_stack]' }
+          { '  mov QWORD PTR [rdx + rcx*8], rdi' }
+          { '  inc rcx' }
+          { '  mov QWORD PTR [rip + ps_sp], rcx' }
+          { '  ret' }
+          { 'ps_push_var:' }
+          { '  mov rax, QWORD PTR [rdi]' }
+          { '  mov rcx, QWORD PTR [rip + ps_sp]' }
+          { '  lea rdx, [rip + ps_stack]' }
+          { '  mov QWORD PTR [rdx + rcx*8], rax' }
+          { '  inc rcx' }
+          { '  mov QWORD PTR [rip + ps_sp], rcx' }
+          { '  ret' }
+          { 'ps_store_var:' }
+          { '  mov rcx, QWORD PTR [rip + ps_sp]' }
+          { '  dec rcx' }
+          { '  lea rdx, [rip + ps_stack]' }
+          { '  mov rax, QWORD PTR [rdx + rcx*8]' }
+          { '  mov QWORD PTR [rdi], rax' }
+          { '  mov QWORD PTR [rip + ps_sp], rcx' }
+          { '  ret' }
+          { 'ps_add:' }
+          { '  mov rcx, QWORD PTR [rip + ps_sp]' }
+          { '  sub rcx, 2' }
+          { '  lea rdx, [rip + ps_stack]' }
+          { '  mov rax, QWORD PTR [rdx + rcx*8]' }
+          { '  mov rbx, QWORD PTR [rdx + rcx*8 + 8]' }
+          { '  add rax, rbx' }
+          { '  mov QWORD PTR [rdx + rcx*8], rax' }
+          { '  inc rcx' }
+          { '  mov QWORD PTR [rip + ps_sp], rcx' }
+          { '  ret' }
+          { 'ps_sub:' }
+          { '  mov rcx, QWORD PTR [rip + ps_sp]' }
+          { '  sub rcx, 2' }
+          { '  lea rdx, [rip + ps_stack]' }
+          { '  mov rax, QWORD PTR [rdx + rcx*8]' }
+          { '  mov rbx, QWORD PTR [rdx + rcx*8 + 8]' }
+          { '  sub rax, rbx' }
+          { '  mov QWORD PTR [rdx + rcx*8], rax' }
+          { '  inc rcx' }
+          { '  mov QWORD PTR [rip + ps_sp], rcx' }
+          { '  ret' }
+          { 'ps_mul:' }
+          { '  mov rcx, QWORD PTR [rip + ps_sp]' }
+          { '  sub rcx, 2' }
+          { '  lea rdx, [rip + ps_stack]' }
+          { '  mov rax, QWORD PTR [rdx + rcx*8]' }
+          { '  mov rbx, QWORD PTR [rdx + rcx*8 + 8]' }
+          { '  imul rax, rbx' }
+          { '  mov QWORD PTR [rdx + rcx*8], rax' }
+          { '  inc rcx' }
+          { '  mov QWORD PTR [rip + ps_sp], rcx' }
+          { '  ret' }
+          { 'ps_div:' }
+          { '  mov rcx, QWORD PTR [rip + ps_sp]' }
+          { '  sub rcx, 2' }
+          { '  lea rdx, [rip + ps_stack]' }
+          { '  mov rax, QWORD PTR [rdx + rcx*8]' }
+          { '  mov rbx, QWORD PTR [rdx + rcx*8 + 8]' }
+          { '  cqo' }
+          { '  idiv rbx' }
+          { '  lea rdx, [rip + ps_stack]' }
+          { '  mov QWORD PTR [rdx + rcx*8], rax' }
+          { '  inc rcx' }
+          { '  mov QWORD PTR [rip + ps_sp], rcx' }
+          { '  ret' }
+          { 'ps_neg:' }
+          { '  mov rcx, QWORD PTR [rip + ps_sp]' }
+          { '  dec rcx' }
+          { '  lea rdx, [rip + ps_stack]' }
+          { '  neg QWORD PTR [rdx + rcx*8]' }
+          { '  ret' }
+          { 'ps_eq:' }
+          { '  mov rcx, QWORD PTR [rip + ps_sp]' }
+          { '  sub rcx, 2' }
+          { '  lea rdx, [rip + ps_stack]' }
+          { '  mov rax, QWORD PTR [rdx + rcx*8]' }
+          { '  mov rbx, QWORD PTR [rdx + rcx*8 + 8]' }
+          { '  cmp rax, rbx' }
+          { '  sete al' }
+          { '  movzx rax, al' }
+          { '  mov QWORD PTR [rdx + rcx*8], rax' }
+          { '  inc rcx' }
+          { '  mov QWORD PTR [rip + ps_sp], rcx' }
+          { '  ret' }
+          { 'ps_ne:' }
+          { '  mov rcx, QWORD PTR [rip + ps_sp]' }
+          { '  sub rcx, 2' }
+          { '  lea rdx, [rip + ps_stack]' }
+          { '  mov rax, QWORD PTR [rdx + rcx*8]' }
+          { '  mov rbx, QWORD PTR [rdx + rcx*8 + 8]' }
+          { '  cmp rax, rbx' }
+          { '  setne al' }
+          { '  movzx rax, al' }
+          { '  mov QWORD PTR [rdx + rcx*8], rax' }
+          { '  inc rcx' }
+          { '  mov QWORD PTR [rip + ps_sp], rcx' }
+          { '  ret' }
+          { 'ps_lt:' }
+          { '  mov rcx, QWORD PTR [rip + ps_sp]' }
+          { '  sub rcx, 2' }
+          { '  lea rdx, [rip + ps_stack]' }
+          { '  mov rax, QWORD PTR [rdx + rcx*8]' }
+          { '  mov rbx, QWORD PTR [rdx + rcx*8 + 8]' }
+          { '  cmp rax, rbx' }
+          { '  setl al' }
+          { '  movzx rax, al' }
+          { '  mov QWORD PTR [rdx + rcx*8], rax' }
+          { '  inc rcx' }
+          { '  mov QWORD PTR [rip + ps_sp], rcx' }
+          { '  ret' }
+          { 'ps_le:' }
+          { '  mov rcx, QWORD PTR [rip + ps_sp]' }
+          { '  sub rcx, 2' }
+          { '  lea rdx, [rip + ps_stack]' }
+          { '  mov rax, QWORD PTR [rdx + rcx*8]' }
+          { '  mov rbx, QWORD PTR [rdx + rcx*8 + 8]' }
+          { '  cmp rax, rbx' }
+          { '  setle al' }
+          { '  movzx rax, al' }
+          { '  mov QWORD PTR [rdx + rcx*8], rax' }
+          { '  inc rcx' }
+          { '  mov QWORD PTR [rip + ps_sp], rcx' }
+          { '  ret' }
+          { 'ps_gt:' }
+          { '  mov rcx, QWORD PTR [rip + ps_sp]' }
+          { '  sub rcx, 2' }
+          { '  lea rdx, [rip + ps_stack]' }
+          { '  mov rax, QWORD PTR [rdx + rcx*8]' }
+          { '  mov rbx, QWORD PTR [rdx + rcx*8 + 8]' }
+          { '  cmp rax, rbx' }
+          { '  setg al' }
+          { '  movzx rax, al' }
+          { '  mov QWORD PTR [rdx + rcx*8], rax' }
+          { '  inc rcx' }
+          { '  mov QWORD PTR [rip + ps_sp], rcx' }
+          { '  ret' }
+          { 'ps_ge:' }
+          { '  mov rcx, QWORD PTR [rip + ps_sp]' }
+          { '  sub rcx, 2' }
+          { '  lea rdx, [rip + ps_stack]' }
+          { '  mov rax, QWORD PTR [rdx + rcx*8]' }
+          { '  mov rbx, QWORD PTR [rdx + rcx*8 + 8]' }
+          { '  cmp rax, rbx' }
+          { '  setge al' }
+          { '  movzx rax, al' }
+          { '  mov QWORD PTR [rdx + rcx*8], rax' }
+          { '  inc rcx' }
+          { '  mov QWORD PTR [rip + ps_sp], rcx' }
+          { '  ret' }
+          { 'ps_pop_bool_eax:' }
+          { '  mov rcx, QWORD PTR [rip + ps_sp]' }
+          { '  dec rcx' }
+          { '  lea rdx, [rip + ps_stack]' }
+          { '  mov rax, QWORD PTR [rdx + rcx*8]' }
+          { '  mov QWORD PTR [rip + ps_sp], rcx' }
+          { '  cmp rax, 0' }
+          { '  setne al' }
+          { '  movzx eax, al' }
+          { '  ret' }
+          { 'ps_write_top:' }
+          { '  push rbp' }
+          { '  mov rbp, rsp' }
+          { '  mov rcx, QWORD PTR [rip + ps_sp]' }
+          { '  dec rcx' }
+          { '  lea rdx, [rip + ps_stack]' }
+          { '  mov rsi, QWORD PTR [rdx + rcx*8]' }
+          { '  mov QWORD PTR [rip + ps_sp], rcx' }
+          { '  lea rdi, [rip + fmt_int]' }
+          { '  xor eax, eax' }
+          { '  call printf' }
+          { '  leave' }
+          { '  ret' }
+          { 'ps_writeln:' }
+          { '  push rbp' }
+          { '  mov rbp, rsp' }
+          { '  mov edi, 10' }
+          { '  call putchar' }
+          { '  leave' }
+          { '  ret' }
+          { '.data' }
+          decls
+          { '.text' }
+          { '.globl main' }
+          { 'main:' }
+          { '  push rbp' }
+          { '  mov rbp, rsp' }
+          block '.'
+          { '  xor eax, eax' }
+          { '  leave' }
+          { '  ret' } ;
+
+decls = 'var' decl ';' ;
+
+decl = .id { 'var_' * ': .quad 0' } $( ',' .id { 'var_' * ': .quad 0' } ) ;
+
+block = 'begin' stmtlist 'end' ;
+
+stmtlist = stmt $( ';' stmt ) ;
+
+stmt = ifst | whilest | iocall | block | assign ;
+
+assign = .id { '  lea rdi, [rip + var_' * ']' } { '  mov QWORD PTR [rip + ps_target], rdi' }
+         ':=' exp
+         { '  mov rdi, QWORD PTR [rip + ps_target]' }
+         { '  call ps_store_var' } ;
+
+ifst = 'if' exp
+       { '  call ps_pop_bool_eax' }
+       { '  test eax, eax' }
+       { '  je 1f' }
+       'then' stmt
+       ( 'else' { '  jmp 2f' } { '1:' } stmt { '2:' }
+       | { '1:' } ) ;
+
+whilest = 'while' { '3:' } exp
+          { '  call ps_pop_bool_eax' }
+          { '  test eax, eax' }
+          { '  je 4f' }
+          'do' stmt
+          { '  jmp 3b' }
+          { '4:' } ;
+
+iocall = 'writeln' { '  call ps_writeln' }
+       | 'write' '(' exp ')' { '  call ps_write_top' } ;
+
+factor = .number { '  mov rdi, ' * } { '  call ps_push_imm' }
+       | .id { '  lea rdi, [rip + var_' * ']' } { '  call ps_push_var' }
+       | '(' exp ')'
+       | '-' factor { '  call ps_neg' } ;
+
+term = factor $( '*' factor { '  call ps_mul' }
+                | '/' factor { '  call ps_div' } ) ;
+
+simple = term $( '+' term { '  call ps_add' }
+               | '-' term { '  call ps_sub' } ) ;
+
+exp = simple ( '='  simple { '  call ps_eq' }
+             | '<>' simple { '  call ps_ne' }
+             | '<=' simple { '  call ps_le' }
+             | '<'  simple { '  call ps_lt' }
+             | '>=' simple { '  call ps_ge' }
+             | '>'  simple { '  call ps_gt' }
+             | .e ) ;
+
+.end
